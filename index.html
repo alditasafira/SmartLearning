@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Learning Assistant Web • SMK PGRI 6 Surabaya</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- MODAL AUTHENTICATION & REGISTRASI/LOGIN -->
+    <div id="authModal" class="modal-overlay active">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-network-wired"></i> Smart Learn Portal</h3>
+                <p>SMK PGRI 6 Surabaya • Perangkat Jaringan Kelas X</p>
+            </div>
+
+            <!-- TABS PERAN PENGGUNA -->
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" id="tabSiswaBtn" onclick="switchAuthTab('siswa')"><i class="fa-solid fa-user-graduate"></i> Siswa TKJ</button>
+                <button class="auth-tab-btn" id="tabGuruBtn" onclick="switchAuthTab('guru')"><i class="fa-solid fa-user-tie"></i> Guru</button>
+                <button class="auth-tab-btn" id="tabAdminBtn" onclick="switchAuthTab('admin')"><i class="fa-solid fa-user-shield"></i> Super Admin</button>
+            </div>
+
+            <!-- CONTAINER MODAL SISWA (LOGIN vs REGISTRASI) -->
+            <div id="formSiswa" class="auth-form active">
+                <div class="siswa-subtabs">
+                    <button class="siswa-subtab-btn active" id="subtabLoginBtn" onclick="switchSiswaSubtab('login')">Masuk (Sudah Ada Akun)</button>
+                    <button class="siswa-subtab-btn" id="subtabRegBtn" onclick="switchSiswaSubtab('register')">Daftar Akun Baru</button>
+                </div>
+
+                <!-- SUB-FORM 1: LOGIN SISWA -->
+                <div id="subformSiswaLogin" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div class="form-group">
+                        <label>NISN / NIS</label>
+                        <input type="text" id="loginSiswaNisn" placeholder="Masukkan NISN terdaftar" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kata Sandi</label>
+                        <input type="password" id="loginSiswaPassword" placeholder="Masukkan kata sandi akun" required>
+                    </div>
+                    <button type="button" class="btn-submit green" onclick="loginSiswa()"><i class="fa-solid fa-right-to-bracket"></i> Masuk Akun Siswa</button>
+                </div>
+
+                <!-- SUB-FORM 2: REGISTRASI SISWA BARU -->
+                <div id="subformSiswaRegister" style="display: none; flex-direction: column; gap: 12px;">
+                    <div class="form-group">
+                        <label>Nama Lengkap Siswa</label>
+                        <input type="text" id="regSiswaName" placeholder="Contoh: fattah syah" required>
+                    </div>
+                    <div class="form-group">
+                        <label>NISN / NIS</label>
+                        <input type="text" id="regSiswaNisn" placeholder="Contoh: 0078387938" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kelas / Rombel</label>
+                        <select id="regSiswaKelas">
+                            <option value="X TKJ 1">X TKJ 1</option>
+                            <option value="X TKJ 2">X TKJ 2</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Buat Kata Sandi</label>
+                        <input type="password" id="regSiswaPassword" placeholder="Minimal 4 karakter" required>
+                    </div>
+                    <button type="button" class="btn-submit" onclick="registerSiswa()"><i class="fa-solid fa-user-plus"></i> Buat Akun & Masuk Portal</button>
+                </div>
+            </div>
+
+            <!-- FORM LOGIN GURU -->
+            <div id="formGuru" class="auth-form">
+                <div class="form-group">
+                    <label>Kata Sandi Guru / Evaluator</label>
+                    <input type="password" id="guruPassword" placeholder="Password: guru123" required>
+                </div>
+                <button type="button" class="btn-submit" onclick="loginGuru()"><i class="fa-solid fa-lock"></i> Masuk Dasbor Guru</button>
+            </div>
+
+            <!-- FORM LOGIN SUPER ADMIN -->
+            <div id="formAdmin" class="auth-form">
+                <div class="form-group">
+                    <label>Kata Sandi Super Admin</label>
+                    <input type="password" id="adminPassword" placeholder="Password: admin123" required>
+                </div>
+                <button type="button" class="btn-submit red" onclick="loginSuperAdmin()"><i class="fa-solid fa-shield-halved"></i> Masuk Super Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DRAWER CHAT AI ASSISTANT -->
+    <div id="aiChatDrawer" class="chat-drawer">
+        <div class="chat-header">
+            <div>
+                <h4><i class="fa-solid fa-robot"></i> Smart AI Assistant (LLM + KB)</h4>
+                <p>Tanya Jawab Perangkat Jaringan TKJ</p>
+            </div>
+            <button class="close-chat-btn" onclick="toggleAIChat()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chat-status-bar">
+            <span id="aiModeStatusText" style="font-weight: 700; color: #059669;">● Mode: Primary LLM API + Knowledge Base</span>
+            <button onclick="toggleOverloadSimulation()" style="background: white; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; cursor: pointer;">Uji Fallback</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg ai">
+                <div class="msg-bubble">
+                    Halo Siswa X TKJ SMK PGRI 6 Surabaya! Saya Smart AI Assistant yang dilengkapi <strong>Knowledge Base TKJ</strong> & <strong>Sistem Fallback Otomatis</strong>. Pilih pertanyaan dasar di bawah ini atau ketik langsung pertanyaanmu!
+                </div>
+            </div>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" id="aiInput" placeholder="Ketik pertanyaan jaringan ke AI..." onkeypress="if(event.key === 'Enter') sendAIMessage()">
+            <button onclick="sendAIMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-network-wired logo-icon"></i>
+                <div>
+                    <h2>Smart Learn</h2>
+                    <span>SMK PGRI 6 SURABAYA</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu" id="navMenu"></nav>
+
+            <div class="sidebar-card">
+                <i class="fa-solid fa-robot" style="font-size: 28px;"></i>
+                <p>Gemini 2.5 + Knowledge Base</p>
+                <button class="btn-sidebar" onclick="toggleAIChat()">Tanya AI</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Cari materi router, switch, crimping, angket...">
+                </div>
+
+                <div class="header-right">
+                    <div class="profile-info">
+                        <img src="https://ui-avatars.com/api/?name=User&background=8b5cf6&color=fff" class="avatar" id="topAvatar">
+                        <div>
+                            <span class="user-name" id="topName">Belum Login</span>
+                            <span class="user-role" id="topRole">Tamu</span>
+                        </div>
+                    </div>
+
+                    <button class="btn-logout" onclick="handleLogout()"><i class="fa-solid fa-power-off"></i> Keluar</button>
+                </div>
+            </header>
+
+            <div class="dashboard-grid">
+                <section class="left-panel">
+                    <div class="stats-row" id="statsContainer"></div>
+
+                    <div class="content-card" id="mainContentCard"></div>
+                </section>
+
+                <section class="right-panel">
+                    <div class="user-detail-card">
+                        <img src="https://ui-avatars.com/api/?name=User&background=8b5cf6&color=fff" class="detail-avatar" id="rightAvatar">
+                        <h4 id="rightName">Belum Login</h4>
+                        <p class="text-muted" style="font-size: 12px;" id="rightRole">Silahkan Login</p>
+                        
+                        <div class="quick-actions">
+                            <button class="action-btn purple-light" onclick="setPageTab('modul')"><i class="fa-solid fa-book"></i> Modul</button>
+                            <button class="action-btn orange-light" onclick="toggleAIChat()"><i class="fa-solid fa-robot"></i> AI Chat</button>
+                        </div>
+                    </div>
+
+                    <div class="content-card" style="text-align: center;">
+                        <h4 style="font-size: 14px; margin-bottom: 10px;">Statistik Interaksi Siswa</h4>
+                        <canvas id="donutChart"></canvas>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- SDK Firebase Compat (Kompatibel penuh dengan onclick biasa) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
